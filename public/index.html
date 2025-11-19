@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nightfall Society</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #fff;
+            overflow: hidden;
+        }
+
+        #login-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 1000;
+        }
+
+        #login-screen.hidden {
+            display: none;
+        }
+
+        .login-box {
+            background: linear-gradient(135deg, #0f3460 0%, #16213e 100%);
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 10px 50px rgba(0, 0, 0, 0.5);
+            width: 350px;
+        }
+
+        .login-box h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 28px;
+            color: #e94560;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #533483;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            font-size: 16px;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #e94560;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 10px;
+        }
+
+        .btn-primary {
+            background: #e94560;
+            color: #fff;
+        }
+
+        .btn-primary:hover {
+            background: #c93651;
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: #533483;
+            color: #fff;
+        }
+
+        .btn-secondary:hover {
+            background: #3d2561;
+        }
+
+        .error {
+            color: #ff6b6b;
+            text-align: center;
+            margin-top: 10px;
+            font-size: 14px;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            display: none;
+        }
+
+        #game-container.active {
+            display: block;
+        }
+
+        #game-canvas {
+            display: block;
+            background: #0a0e27;
+        }
+
+        #hud {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 20px;
+            border-radius: 10px;
+            min-width: 250px;
+        }
+
+        .hud-item {
+            margin-bottom: 15px;
+        }
+
+        .hud-label {
+            font-size: 12px;
+            color: #aaa;
+            margin-bottom: 5px;
+        }
+
+        .hud-value {
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .hp-bar {
+            width: 100%;
+            height: 20px;
+            background: #333;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 5px;
+        }
+
+        .hp-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #e94560 0%, #ff6b9d 100%);
+            transition: width 0.3s;
+        }
+
+        .rank-badge {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        #phase-indicator {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 15px 25px;
+            border-radius: 10px;
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .phase-day { color: #ffd700; }
+        .phase-dusk { color: #ff6b6b; }
+        .phase-night { color: #9b59b6; }
+
+        #chat-container {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            width: 400px;
+            height: 300px;
+            background: rgba(0, 0, 0, 0.9);
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chat-tabs {
+            display: flex;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px 10px 0 0;
+        }
+
+        .chat-tab {
+            flex: 1;
+            padding: 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 14px;
+        }
+
+        .chat-tab.active {
+            background: #e94560;
+        }
+
+        #chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+            font-size: 14px;
+        }
+
+        .chat-message {
+            margin-bottom: 8px;
+            line-height: 1.4;
+        }
+
+        .chat-username {
+            font-weight: bold;
+            margin-right: 5px;
+        }
+
+        #chat-input {
+            display: flex;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        #chat-input input {
+            flex: 1;
+            padding: 8px;
+            border: 1px solid #533483;
+            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+        }
+
+        #inventory {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.9);
+            padding: 15px;
+            border-radius: 10px;
+        }
+
+        .inventory-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 50px);
+            gap: 5px;
+        }
+
+        .inventory-slot {
+            width: 50px;
+            height: 50px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid #533483;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .inventory-slot:hover {
+            border-color: #e94560;
+            transform: scale(1.1);
+        }
+
+        .inventory-slot img {
+            max-width: 40px;
+            max-height: 40px;
+        }
+
+        #notifications {
+            position: absolute;
+            top: 100px;
+            right: 20px;
+            width: 300px;
+        }
+
+        .notification {
+            background: rgba(0, 0, 0, 0.9);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            border-left: 4px solid #e94560;
+            animation: slideIn 0.3s;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #533483;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #e94560;
+        }
+    </style>
+</head>
+<body>
+    <!-- Login Screen -->
+    <div id="login-screen">
+        <div class="login-box">
+            <h1>🌙 Nightfall Society</h1>
+            <div class="input-group">
+                <input type="text" id="username" placeholder="Username" autocomplete="off">
+            </div>
+            <div class="input-group">
+                <input type="password" id="password" placeholder="Password">
+            </div>
+            <button class="btn btn-primary" id="login-btn">Login</button>
+            <button class="btn btn-secondary" id="register-btn">Register</button>
+            <div class="error" id="error-message"></div>
+        </div>
+    </div>
+
+    <!-- Game Container -->
+    <div id="game-container">
+        <canvas id="game-canvas"></canvas>
+
+        <!-- HUD -->
+        <div id="hud">
+            <div class="hud-item">
+                <div class="hud-label">Player</div>
+                <div class="hud-value" id="player-name">-</div>
+            </div>
+            <div class="hud-item">
+                <div class="hud-label">HP</div>
+                <div class="hp-bar">
+                    <div class="hp-fill" id="hp-fill" style="width: 100%"></div>
+                </div>
+                <div class="hud-value" id="hp-text">100 / 100</div>
+            </div>
+            <div class="hud-item">
+                <div class="hud-label">Rank</div>
+                <span class="rank-badge" id="rank-badge">Cidadão</span>
+            </div>
+            <div class="hud-item">
+                <div class="hud-label">💎 Gems</div>
+                <div class="hud-value" id="gems-count">0</div>
+            </div>
+            <div class="hud-item">
+                <div class="hud-label">🧟 Kills</div>
+                <div class="hud-value" id="zombie-kills">0</div>
+            </div>
+        </div>
+
+        <!-- Phase Indicator -->
+        <div id="phase-indicator" class="phase-day">
+            ☀️ DAY
+        </div>
+
+        <!-- Chat -->
+        <div id="chat-container">
+            <div class="chat-tabs">
+                <div class="chat-tab active" data-channel="geral">#geral</div>
+                <div class="chat-tab" data-channel="comercio">#comercio</div>
+                <div class="chat-tab" data-channel="emergencia">#emergencia</div>
+            </div>
+            <div id="chat-messages"></div>
+            <div id="chat-input">
+                <input type="text" id="chat-text" placeholder="Type a message..." maxlength="200">
+            </div>
+        </div>
+
+        <!-- Inventory -->
+        <div id="inventory">
+            <div class="hud-label">Inventory</div>
+            <div class="inventory-grid" id="inventory-grid">
+                <!-- 10 slots -->
+            </div>
+        </div>
+
+        <!-- Notifications -->
+        <div id="notifications"></div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="game.js"></script>
+</body>
+</html>
